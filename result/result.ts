@@ -168,8 +168,35 @@ function setTypeexplain(name:string): void{
 }
 
 // ==========================================================
+// カードの縮小表示（iOS Safari でも確実に動くように幅から倍率を計算）
+// ==========================================================
+function setupCardScale(): void {
+  const frame = document.querySelector<HTMLElement>(".card-frame");
+  const stage = document.getElementById("result-card");
+  if (!frame || !stage) {
+    return;
+  }
+
+  const updateScale = (): void => {
+    const baseWidth = stage.offsetWidth || 1200;
+    const scale = frame.clientWidth / baseWidth;
+    frame.style.setProperty("--card-scale", String(scale));
+  };
+
+  updateScale();
+
+  if (typeof ResizeObserver !== "undefined") {
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(frame);
+  } else {
+    window.addEventListener("resize", updateScale);
+  }
+}
+
+// ==========================================================
 // 実行
 // ==========================================================
+setupCardScale();
 const data = loadData();
 
 if (data) {
