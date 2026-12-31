@@ -1,0 +1,102 @@
+/* ==========================================================
+   軸の説明ページ(トップページ style.css と同じ配色・フォント)
+   ========================================================== */
+:root {
+  --color-bg: #0b0614;
+  --color-panel: #150c24;
+  --color-text: #d9c8ff;
+  --color-text-sub: #bfa9f0;
+  --color-title: #ffffff;
+  --color-title-glow: #a46bff;
+  --color-accent: #ff4fd8;
+  --color-accent-text: #ff7fe5;
+  --color-border: #6d3fd1;
+
+  --font-body: "DotGothic16", sans-serif;
+  --font-pixel: "Press Start 2P", monospace;
+
+  --screen-max-width: 430px;
+  --screen-padding-x: 24px;
+  --border-width: 2px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--color-bg);
+}
+
+body {
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: var(--screen-max-width);
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 28px var(--screen-padding-x) 24px;
+}
+
+.page__title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: normal;
+  line-height: 1.12;
+  color: var(--color-title);
+  text-shadow: 0 0 14px var(--color-title-glow);
+}
+
+.page__subtitle {
+  margin: 8px 0 0;
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  font-weight: normal;
+  line-height: 1.6;
+  color: var(--color-accent-text);
+}
+
+/* 軸ごとのパネル */
+.axis-card {
+  padding: 0;
+}
+
+.axis-card__name {
+  margin: 0 0 10px;
+  font-size: 20px;
+  font-weight: normal;
+  line-height: 1.3;
+  color: var(--color-title);
+}
+
+.axis-card__text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--color-text-sub);
+}
+
+.back-link {
+  display: block;
+  margin-top: auto;
+  padding: 16px 0 0;
+  text-align: center;
+  font-size: 15px;
+  color: var(--color-text-sub);
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--color-accent-text);
+}

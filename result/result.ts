@@ -1,5 +1,6 @@
 import "./style_result.css";
 import {explains} from './type_explain.ts';
+import { toBlob } from "html-to-image";
 
 
 // ==========================================================
@@ -168,8 +169,57 @@ function setTypeexplain(name:string): void{
 }
 
 // ==========================================================
+// カードの縮小表示（iOS Safari でも確実に動くように幅から倍率を計算）
+// ==========================================================
+function setupCardScale(): void {
+  const frame = document.querySelector<HTMLElement>(".card-frame");
+  const stage = document.getElementById("result-card");
+  if (!frame || !stage) {
+    return;
+  }
+
+  const updateScale = (): void => {
+    const baseWidth = stage.offsetWidth || 1200;
+    const scale = frame.clientWidth / baseWidth;
+    frame.style.setProperty("--card-scale", String(scale));
+  };
+
+  updateScale();
+
+  if (typeof ResizeObserver !== "undefined") {
+    const observer = new ResizeObserver(updateScale);
+    observer.observe(frame);
+  } else {
+    window.addEventListener("resize", updateScale);
+  }
+}
+
+// ==========================================================
+// キャラクター画像(結果のタイプ名.png。無いタイプは SPRD(1).png)
+// ==========================================================
+const characterImages = import.meta.glob("./image/*.png", {
+  eager: true,
+  query: "?url",
+  import: "default",
+}) as Record<string, string>;
+
+function setCharacterImage(resultCode: unknown): void {
+  const img = document.querySelector<HTMLImageElement>("#card-character img, img.character__img");
+  if (!img) {
+    return;
+  }
+  const url =
+    characterImages[`./image/${String(resultCode)}.png`] ??
+    characterImages["./image/SPRD(1).png"];
+  if (url) {
+    img.src = url;
+  }
+}
+
+// ==========================================================
 // 実行
 // ==========================================================
+setupCardScale();
 const data = loadData();
 
 if (data) {
@@ -178,6 +228,7 @@ if (data) {
   console.log("KSGR:", data.KSGR);
   console.log("優勢度:", data.rate);
   console.log("role:",data.role);
+  setCharacterImage(data.result);
   AXES.forEach((def) => {
     renderAxis(def, data.KSGR, data.rate);
   });
@@ -203,6 +254,88 @@ if (data) {
   // タイプ名は今まで通り HTML の文字のまま。
   // 診断結果からタイプ名が決まったら、ここで次のように呼ぶ:
   // setTypeName("小悪魔な恋人");
+}
+
+// 画像の保存・共有 ==========================================
+const CARD_WIDTH = 1200;
+const CARD_HEIGHT = 675;
+const FILE_NAME = "ksgr-result.png";
+
+// カードを 1200 x 675 の画像(Blob)にする。縮小表示の transform は外して書き出す
+async function createCardBlob(): Promise<Blob> {
+  const card = document.getElementById("result-card");
+  if (!card) {
+    throw new Error("カードが見つかりません");
+  }
+  // フォントの読み込み完了を待つ
+  await document.fonts.ready;
+  const options = {
+    width: CARD_WIDTH,
+    height: CARD_HEIGHT,
+    pixelRatio: 1,
+    cacheBust: true,
+    style: { transform: "none" },
+  };
+  // Safari は初回の描画で画像・フォントが抜けることがあるので、1回空打ちする
+  await toBlob(card, options);
+  const blob = await toBlob(card, options);
+  if (!blob) {
+    throw new Error("画像を作れませんでした");
+  }
+  return blob;
+}
+
+const saveButton = document.getElementById("save-button") as HTMLButtonElement | null;
+const shareButton = document.getElementById("share-button") as HTMLButtonElement | null;
+
+if (saveButton) {
+  saveButton.textContent = "画像を保存";
+  saveButton.addEventListener("click", async () => {
+    saveButton.disabled = true;
+    try {
+      const blob = await createCardBlob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = FILE_NAME;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (error) {
+      console.error(error);
+      alert("画像の保存に失敗しました。");
+    } finally {
+      saveButton.disabled = false;
+    }
+  });
+}
+
+if (shareButton) {
+  const probe = new File([""], FILE_NAME, { type: "image/png" });
+  if (typeof navigator.canShare === "function" && navigator.canShare({ files: [probe] })) {
+    shareButton.hidden = false;
+    shareButton.textContent = "画像を共有";
+    shareButton.addEventListener("click", async () => {
+      shareButton.disabled = true;
+      try {
+        const blob = await createCardBlob();
+        const file = new File([blob], FILE_NAME, { type: "image/png" });
+        await navigator.share({
+          files: [file],
+          text: "16Type-KSGR-Diagnosis の診断結果",
+        });
+      } catch (error) {
+        // 共有をキャンセルしたときは何もしない
+        if (!(error instanceof DOMException && error.name === "AbortError")) {
+          console.error(error);
+          alert("画像の共有に失敗しました。");
+        }
+      } finally {
+        shareButton.disabled = false;
+      }
+    });
+  }
 }
 
 // もう一度診断するボタン ====================================
