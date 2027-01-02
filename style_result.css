@@ -92,6 +92,8 @@ html,
 body {
   margin: 0;
   background: var(--color-page-bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -287,15 +289,16 @@ body {
 .axis__labels {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   font-size: var(--fs-pole);
   line-height: var(--lh-pole);
+  white-space: nowrap;
 }
 
 .axis__pole {
   display: flex;
   flex: none;
-  align-items: baseline;
+  align-items: center;
   gap: var(--gap-pole);
   color: var(--color-text-dim);
   white-space: nowrap;
